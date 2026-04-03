@@ -1,0 +1,103 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  role      String   // "PATIENT", "PROVIDER", "ADMIN"
+  name      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  patientProfile  PatientProfile?
+  providerProfile ProviderProfile?
+  notifications   Notification[]
+}
+
+model PatientProfile {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id])
+  dateOfBirth DateTime?
+  phone       String?
+  address     String?
+  appointments Appointment[]
+  records      MedicalRecord[]
+  messages     Message[]
+}
+
+model ProviderProfile {
+  id             String   @id @default(cuid())
+  userId         String   @unique
+  user           User     @relation(fields: [userId], references: [id])
+  specialty      String?
+  licenseNumber  String?
+  phone          String?
+  appointments   Appointment[]
+  messages       Message[]
+}
+
+model Message {
+  id              String   @id @default(cuid())
+  content         String
+  patientId       String
+  patient         PatientProfile @relation(fields: [patientId], references: [id])
+  providerId      String
+  provider        ProviderProfile @relation(fields: [providerId], references: [id])
+  senderRole      String   // "PATIENT" or "PROVIDER"
+  read            Boolean  @default(false)
+  createdAt       DateTime @default(now())
+}
+
+model Notification {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  content     String
+  type        String   // "MESSAGE", "APPOINTMENT", etc.
+  read        Boolean  @default(false)
+  createdAt   DateTime @default(now())
+}
+
+model Appointment {
+  id              String   @id @default(cuid())
+  patientId       String
+  patient         PatientProfile @relation(fields: [patientId], references: [id])
+  providerId      String
+  provider        ProviderProfile @relation(fields: [providerId], references: [id])
+  date            DateTime
+  status          String   // "SCHEDULED", "COMPLETED", "CANCELLED"
+  notes           String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  consultationNote ConsultationNote?
+}
+
+model MedicalRecord {
+  id              String   @id @default(cuid())
+  patientId       String
+  patient         PatientProfile @relation(fields: [patientId], references: [id])
+  providerId      String?
+  notes           String?
+  prescription    String?
+  date            DateTime @default(now())
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model ConsultationNote {
+  id             String      @id @default(cuid())
+  appointmentId  String      @unique
+  appointment    Appointment @relation(fields: [appointmentId], references: [id])
+  notes          String
+  prescription   String?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+}
